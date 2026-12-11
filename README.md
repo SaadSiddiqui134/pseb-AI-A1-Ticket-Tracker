@@ -1,10 +1,20 @@
-# Mini Task/Ticket Tracker (Class 5 Starter Repo)
+# Mini Task/Ticket Tracker
 
-Starter repository for Module 1 Class 5 (TA-led Integration Sprint).
+A small full-stack ticket tracker built for Module 1 Class 5 (Integration Sprint).
+It pairs a **FastAPI + SQLite** backend with a **Streamlit** UI and a **pytest** test suite.
+
+## Features
+
+- Create tickets with a title, description, and priority (`low`, `medium`, `high`).
+- List all saved tickets, newest first.
+- Update a ticket's status (`open` → `in_progress` → `done`) and/or priority.
+- Request validation with Pydantic: empty titles and invalid priorities/statuses return `422`.
+- Parameterized SQLite queries and a `404` response for unknown ticket IDs.
+- Streamlit UI with a status dropdown and update button for every ticket.
 
 ## Setup
 
-### Option A: Standard Python `venv` + `pip`
+### Option A: Python `venv` + `pip`
 ```bash
 python -m venv .venv
 source .venv/bin/activate   # Windows Git Bash: source .venv/Scripts/activate
@@ -20,27 +30,58 @@ uv pip install -r requirements.txt
 cp .env.example .env
 ```
 
+`.env`, `.venv/`, and `*.db` are git-ignored and must never be committed.
+
 ## Run the App
+
 Start the FastAPI backend (Terminal 1):
 ```bash
 uvicorn app.main:app --reload
 ```
-Open Swagger API docs at `http://127.0.0.1:8000/docs`.
+
+- API base URL: `http://127.0.0.1:8000`
+- Swagger docs: `http://127.0.0.1:8000/docs`
 
 Start the Streamlit UI (Terminal 2):
 ```bash
 streamlit run ui/streamlit_app.py
 ```
 
+## API Endpoints
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/health` | Health check, returns `{"status": "ok"}` |
+| `GET` | `/tickets` | List all tickets |
+| `POST` | `/tickets` | Create a ticket (returns `201`) |
+| `PATCH` | `/tickets/{ticket_id}` | Update status and/or priority (returns `404` if missing) |
+
+Example update request:
+
+```bash
+curl -X PATCH http://127.0.0.1:8000/tickets/1 \
+  -H "Content-Type: application/json" \
+  -d '{"status": "in_progress"}'
+```
+
 ## Run Tests
+
 ```bash
 pytest -v
 ```
-Baseline out of the box: **2 passed, 3 skipped**.
 
-## Student TODO Checklist
-1. Implement `update_ticket()` in `app/db.py` using parameterized SQL (`?` placeholders).
-2. Implement `PATCH /tickets/{ticket_id}` in `app/main.py` (return HTTP `404` when the ticket ID does not exist).
-3. Add status update controls in `ui/streamlit_app.py` so users can update a ticket from Streamlit.
-4. Remove the `@pytest.mark.skip(...)` decorators in `tests/test_tickets.py` and make all 5 tests pass.
-5. Keep `.env`, `.venv/`, and `*.db` out of Git, and update this `README.md` with any stretch features you added.
+Expected result: **5 passed**. Tests use `tmp_path` so they never touch your local
+`tickets.db`.
+
+## Project Structure
+
+```text
+app/
+  db.py        # SQLite persistence (create, list, get, update)
+  main.py      # FastAPI app factory and routes
+  schemas.py   # Pydantic request/response models
+tests/
+  test_tickets.py
+ui/
+  streamlit_app.py
+```
