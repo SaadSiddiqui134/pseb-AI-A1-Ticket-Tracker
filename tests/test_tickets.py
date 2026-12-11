@@ -3,7 +3,6 @@
 import sys
 from pathlib import Path
 
-import pytest
 from fastapi.testclient import TestClient
 
 STARTER_ROOT = Path(__file__).resolve().parents[1]
@@ -43,7 +42,6 @@ def test_create_and_list_ticket(tmp_path: Path) -> None:
     assert items[0]["id"] == created["id"]
 
 
-@pytest.mark.skip(reason="Student TODO: implement PATCH /tickets/{ticket_id} and unskip this test")
 def test_update_ticket_status(tmp_path: Path) -> None:
     client = _make_client(tmp_path)
     created = client.post("/tickets", json={"title": "Update me"}).json()
@@ -53,14 +51,12 @@ def test_update_ticket_status(tmp_path: Path) -> None:
     assert resp.json()["status"] == "done"
 
 
-@pytest.mark.skip(reason="Student TODO: verify invalid priority returns HTTP 422 and unskip this test")
 def test_create_ticket_invalid_priority(tmp_path: Path) -> None:
     client = _make_client(tmp_path)
     resp = client.post("/tickets", json={"title": "Bad priority", "priority": "critical"})
     assert resp.status_code == 422
 
 
-@pytest.mark.skip(reason="Student TODO: implement 404 handling on PATCH and unskip this test")
 def test_update_missing_ticket_returns_404(tmp_path: Path) -> None:
     client = _make_client(tmp_path)
     resp = client.patch("/tickets/9999", json={"status": "done"})
