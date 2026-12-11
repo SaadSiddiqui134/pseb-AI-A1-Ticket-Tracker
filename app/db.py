@@ -1,0 +1,84 @@
+"""SQLite persistence layer for the Mini Ticket Tracker starter repo."""
+
+import sqlite3
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+
+def _connect(db_path: Path) -> sqlite3.Connection:
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db(db_path: Path) -> None:
+    """Create the tickets table if it does not exist."""
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    with _connect(db_path) as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS tickets (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                description TEXT NOT NULL DEFAULT '',
+                priority TEXT NOT NULL DEFAULT 'medium',
+                status TEXT NOT NULL DEFAULT 'open',
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.commit()
+
+
+def create_ticket(
+    db_path: Path,
+    title: str,
+    description: str = "",
+    priority: str = "medium",
+) -> dict[str, Any]:
+    """Insert a ticket using parameterized SQL and return the created row."""
+    created_at = datetime.now(UTC).isoformat()
+    with _connect(db_path) as conn:
+        cursor = conn.execute(
+            """
+            INSERT INTO tickets (title, description, priority, status, created_at)
+            VALUES (?, ?, ?, 'open', ?)
+            """,
+            (title.strip(), description.strip(), priority, created_at),
+        )
+        conn.commit()
+        ticket_id = cursor.lastrowid
+        row = conn.execute("SELECT * FROM tickets WHERE id = ?", (ticket_id,)).fetchone()
+    return dict(row)
+
+
+def list_tickets(db_path: Path) -> list[dict[str, Any]]:
+    """Return all tickets ordered newest first."""
+    with _connect(db_path) as conn:
+        rows = conn.execute("SELECT * FROM tickets ORDER BY id DESC").fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_ticket(db_path: Path, ticket_id: int) -> dict[str, Any] | None:
+    """Return a single ticket by ID, or None if not found."""
+    with _connect(db_path) as conn:
+        row = conn.execute("SELECT * FROM tickets WHERE id = ?", (ticket_id,)).fetchone()
+    return dict(row) if row is not None else None
+
+
+def update_ticket(
+    db_path: Path,
+    ticket_id: int,
+    status: str | None = None,
+    priority: str | None = None,
+) -> dict[str, Any] | None:
+    """Update status and/or priority for a ticket in SQLite.
+
+    Student TODO:
+    1. Call `get_ticket(db_path, ticket_id)`. If it is `None`, return `None`.
+    2. Keep the existing `status` or `priority` whenever the new argument is `None`.
+    3. Run a parameterized `UPDATE tickets SET status = ?, priority = ? WHERE id = ?`
+       query, commit, and return the updated row as a `dict`.
+    """
+    raise NotImplementedError("TODO: implement update_ticket")
