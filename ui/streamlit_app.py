@@ -6,6 +6,7 @@ import httpx
 import streamlit as st
 
 API_URL = os.getenv("API_URL", "http://127.0.0.1:8000")
+STATUS_OPTIONS = ["open", "in_progress", "done"]
 
 st.set_page_config(page_title="Mini Ticket Tracker", layout="centered")
 st.title("Mini Ticket Tracker")
@@ -50,7 +51,32 @@ else:
         if ticket["description"]:
             st.caption(ticket["description"])
 
-        # Student TODO:
-        # Add a selectbox or button here that calls:
-        # httpx.patch(f"{API_URL}/tickets/{ticket['id']}", json={"status": new_status}, timeout=5.0)
-        # and then calls `st.rerun()` on HTTP 200.
+        status_col, button_col = st.columns([3, 1])
+        with status_col:
+            new_status = st.selectbox(
+                "Status",
+                options=STATUS_OPTIONS,
+                index=STATUS_OPTIONS.index(ticket["status"]),
+                key=f"status_{ticket['id']}",
+                label_visibility="collapsed",
+            )
+        with button_col:
+            update_clicked = st.button(
+                "Update status", key=f"update_{ticket['id']}", use_container_width=True
+            )
+
+        if update_clicked:
+            try:
+                resp = httpx.patch(
+                    f"{API_URL}/tickets/{ticket['id']}",
+                    json={"status": new_status},
+                    timeout=5.0,
+                )
+                if resp.status_code == 200:
+                    st.rerun()
+                else:
+                    st.error(f"Error ({resp.status_code}): {resp.text}")
+            except httpx.HTTPError as exc:
+                st.error(f"API request failed: {exc}")
+
+        st.divider()
