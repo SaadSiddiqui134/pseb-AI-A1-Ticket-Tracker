@@ -61,3 +61,29 @@ def test_update_missing_ticket_returns_404(tmp_path: Path) -> None:
     client = _make_client(tmp_path)
     resp = client.patch("/tickets/9999", json={"status": "done"})
     assert resp.status_code == 404
+
+
+def test_create_ticket_blank_title(tmp_path: Path) -> None:
+    client = _make_client(tmp_path)
+    resp = client.post("/tickets", json={"title": "   "})
+    assert resp.status_code == 422
+
+
+def test_update_ticket_invalid_status(tmp_path: Path) -> None:
+    client = _make_client(tmp_path)
+    created = client.post("/tickets", json={"title": "Invalid status"}).json()
+
+    resp = client.patch(f"/tickets/{created['id']}", json={"status": "blocked"})
+    assert resp.status_code == 422
+
+
+def test_update_priority_preserves_status(tmp_path: Path) -> None:
+    client = _make_client(tmp_path)
+    created = client.post("/tickets", json={"title": "Partial update"}).json()
+
+    client.patch(f"/tickets/{created['id']}", json={"status": "in_progress"})
+    resp = client.patch(f"/tickets/{created['id']}", json={"priority": "high"})
+
+    assert resp.status_code == 200
+    assert resp.json()["priority"] == "high"
+    assert resp.json()["status"] == "in_progress"
